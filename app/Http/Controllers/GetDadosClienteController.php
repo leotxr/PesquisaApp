@@ -36,10 +36,13 @@ class GetDadosClienteController extends Controller
             'pacienteid' => 'required|max:8',
         ]);
 
-        #BUSCA TODOS OS EXAMES DO PACIENTE NA DATA ATUAL PELO CÓDIGO DO PACIENTE.
+        #BUSCA TODOS OS EXAMES MAIS RECENTES DO PACIENTE DENTRO DOS ÚLTIMOS 3 DIAS PELO CÓDIGO DO PACIENTE.
         try {
             $requisicoes = $this->getRequests($this->paciente_id);
-            $agendamento = $this->getAgenda(date('Y-m-d'), $this->paciente_id);
+            $agendamento = $this->getAgenda(
+                date('Y-m-d', strtotime($requisicoes[0]->DATA)),
+                $this->paciente_id
+            );
         } catch (\Exception $e) {
             $notification = array(
                 'message' => $e->getMessage(),
