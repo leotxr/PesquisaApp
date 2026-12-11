@@ -15,12 +15,12 @@ trait XClinicTraits
      * @throws \Exception
      */
 
-    #   Função para buscar as requisições (exames) realizados pelo paciente na data atual.
+    #   Função para buscar as requisições (exames) realizados pelo paciente nos últimos 3 dias.
     #   Parâmetros:
     #   $paciente_id: Código do paciente no X-Clinic. Digitado pelo mesmo no início da pesquisa.
     #   Validações: Valida se o código informado é um código numérico, caso não seja, dispara uma exception com uma mensagem de erro;
     #   Retorno: Retorna um array com os exames realizados pelo paciente contendo as informações sobre o atendimento.
-    #   Se o paciente não tiver realizado um exame na data de hoje, o sistema não vai encontrar exames e vai disparar uma exception com uma mensagem de erro.
+    #   Se o paciente não tiver realizado um exame no período permitido, o sistema não vai encontrar exames e vai disparar uma exception com uma mensagem de erro.
 
     public function getRequests($paciente_id): array
     {
@@ -41,7 +41,8 @@ trait XClinicTraits
                 ->leftJoin('MEDICOS', 'MEDICOS.MEDICOID', '=', 'FATURA.TECNICOID')
                 ->leftJoin('WORK_FILAS', 'WORK_FILAS.FILAID', '=', 'WORK_LIST.FILAID')
                 ->where('WORK_LIST.PACIENTEID', '=', $paciente_id)
-                ->whereDate('FATURA.DATA', '=', date('Y/m/d'))
+                ->whereDate('FATURA.DATA', '>=', date('Y-m-d', strtotime('-2 days')))
+                ->whereDate('FATURA.DATA', '<=', date('Y-m-d'))
                 ->select(DB::raw("DISTINCT FORMAT(FATURA.DATA, 'yyyy/MM/dd') AS DATA, 
                 WORK_LIST.REQUISICAOID AS REQUISICAO, 
                 WORK_LIST.STATUSID, 
@@ -59,7 +60,12 @@ trait XClinicTraits
                 ->get()->toArray();
 
             if (!$request) throw new \Exception('Código não encontrado! Verifique seu protocolo e tente novamente.'); // Se não encontrar exames dispara exception.
-            else return $request; // Se encontrar exames, retorna o array com os exames
+
+            $latest_date = max(array_column($request, 'DATA'));
+
+            return array_values(array_filter($request, function ($item) use ($latest_date) {
+                return $item->DATA === $latest_date;
+            }));
         } else
             throw new \Exception('Código não encontrado! Verifique seu protocolo e tente novamente.'); //Se não for numérico, retorna exception.
 
